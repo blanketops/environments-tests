@@ -140,10 +140,10 @@ jobs:
             ;;
         esac
 
-          # Convert test output to JUnit XML for Allure
-      - name: Convert to JUnit XML
-        if: always()
-        run: |
+    # Convert test output to JUnit XML for Allure
+    - name: Convert to JUnit XML
+      if: always()
+      run: |
           # go-junit-report converts go test -json to JUnit XML
           go install github.com/jstemmer/go-junit-report/v2@latest
           cat reports/scenario-output.json \
@@ -151,14 +151,14 @@ jobs:
             > reports/junit.xml
           echo "JUnit report written to reports/junit.xml"
 
-- name: Post results to the test issues
+    - name: Post results to the test issues
       if: always() && steps.test-helper.outcome == 'success'
       continue-on-error: true
       env:
         GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
         REF: "Scenario: ${{ github.event.inputs.scenario }} run #${{ github.run_number }}"
       run: |
-        test-helper report -go-json reports/scenario-output.json -ref "$REF"
+          test-helper report -go-json reports/scenario-output.json -ref "$REF"
 
     - name: Send scenario results to Allure
       if: always() && env.ALLURE_SERVER_URL != ''
