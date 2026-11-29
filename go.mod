@@ -22,7 +22,6 @@ require (
 	sigs.k8s.io/controller-runtime v0.25.3
 )
 
-
 require (
 	carvel.dev/kapp-controller v0.60.10 // indirect
 	carvel.dev/vendir v0.46.2 // indirect
