@@ -17,6 +17,7 @@ github.com/argoproj/argo-events v1.9.11 h1:lDRu5E8ReFN1RJxGIibNOHuNEIPwzGleEkP3D
 github.com/argoproj/argo-events v1.9.11/go.mod h1:x5sq01KlghEBJlzDSN61KYnsap6THAugoI9Cpynq+DY=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=
 github.com/beorn7/perks v1.0.1/go.mod h1:G2ZrVWU2WbWT9wwq4/hrbKbnv/1ERSJQ0ibhJ6rlkpw=
+github.com/blanketops/environments v0.9.5/go.mod h1:jqHTV0oVMzUd5aD7APNW0ukcXyU7TqEpYaKiNeX4/6Y=
 github.com/blanketops/environments-api v0.3.0 h1:JMp3EPHamPGhmAmsWTe2ag+0vONjtFhuktrJzkT0ubw=
 github.com/blanketops/environments-api v0.3.0/go.mod h1:wGwSaTbm6rlR2fh1qWij9WOOdY+PPUZmy7s27+ue8R8=
 github.com/blanketops/environments-api v0.4.4/go.mod h1:K/HKxgMPaI+ZbPaE1ckZr/0vHFUJYk5OR3z7cLjeCWg=
