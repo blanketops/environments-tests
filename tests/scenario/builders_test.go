@@ -17,6 +17,7 @@ package scenario
 
 import (
 	"encoding/json"
+	"slices"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -34,9 +35,9 @@ const labelKey = "environments.blanketops.dev/name"
 
 func scenarioLabels(envName string) map[string]string {
 	return map[string]string{
-		labelKey:                              envName,
-		"environments.blanketops.dev/type":    "dev",
-		"app.kubernetes.io/managed-by":        "scenario-suite",
+		labelKey:                           envName,
+		"environments.blanketops.dev/type": "dev",
+		"app.kubernetes.io/managed-by":     "scenario-suite",
 	}
 }
 
@@ -158,12 +159,7 @@ func objKey(name string) client.ObjectKey {
 }
 
 func containsString(ss []string, want string) bool {
-	for _, s := range ss {
-		if s == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ss, want)
 }
 
 // conditionTrue fetches the named CR into obj and reports whether it has a

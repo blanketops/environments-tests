@@ -33,6 +33,7 @@ const (
 	probePort  = 8080
 	probeKey   = "path"
 	portKey    = "port"
+	strategy   = "rolling"
 )
 
 // BenchmarkDeploymentCRDCreation benchmarks the creation of Deployment CRs.
@@ -97,7 +98,7 @@ func BenchmarkDeploymentStatusUpdate(b *testing.B) {
 func BenchmarkDeploymentJSONMarshaling(b *testing.B) {
 	spec := map[string]any{
 		"replicas": 3,
-		"strategy": "rolling",
+		"strategy": strategy,
 		"image":    "registry.io/app:latest",
 		"ports":    []int{8080, 8443},
 		"env": map[string]string{

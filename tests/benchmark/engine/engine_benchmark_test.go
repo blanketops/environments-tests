@@ -28,8 +28,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	command "github.com/blanketops/environments/core/command"
-	registry "github.com/blanketops/environments/core/registry"
 	enginepkg "github.com/blanketops/environments/core/engine"
+	registry "github.com/blanketops/environments/core/registry"
 )
 
 var benchGVK = schema.GroupVersionKind{Group: "environments.blanketops.dev", Version: "v1alpha1", Kind: "Build"}
