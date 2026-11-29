@@ -146,6 +146,15 @@ jobs:
         done < <(find tests -name ginkgo-report.json)
         test-helper report -go-json reports/regression-output.json "${args[@]}" -ref "$REF"
 
+    - name: Convert to JUnit XML
+      if: always()
+      run: |
+        go install github.com/jstemmer/go-junit-report/v2@latest
+        cat reports/regression-output.json \
+          | go-junit-report -parser gojson \
+          > reports/regression-junit.xml
+        echo "JUnit report written to reports/regression-junit.xml"
+
     - name: Send regression results to Allure
       if: always() && env.ALLURE_SERVER_URL != ''
       continue-on-error: true
@@ -159,17 +168,8 @@ jobs:
         curl -s -X POST \
           -H "Authorization: Bearer ${{ secrets.ALLURE_API_KEY }}" \
           -H "Host: ${{ env.ALLURE_HOST }}" \
-          -F "files[]=@-;filename=results.json" \
+          -F "files[]=@-;filename=junit.xml" \
           "${{ env.ALLURE_SERVER_URL }}/allure-docker-service/send-results?project_id=${{ env.ALLURE_PROJECT_NAME }}&force_project_creation=true"
-
-    - name: Convert to JUnit XML
-      if: always()
-      run: |
-        go install github.com/jstemmer/go-junit-report/v2@latest
-        cat reports/regression-output.json \
-          | go-junit-report -parser gojson \
-          > reports/regression-junit.xml
-        echo "JUnit report written to reports/regression-junit.xml"
 
     - name: Upload regression report
       if: always()
@@ -208,7 +208,7 @@ jobs:
 
 env:
   ENVIRONMENTS_INSTALL_REF: v0.2.6
-  TEST_HELPER_REF: e5ebf4cdf4a8ece7821f6142813f40ecbe11715d
+  TEST_HELPER_REF: de08714b3f5b6ea410ece2a0e639569a8ba3db1e
   ALLURE_SERVER_URL: ${{ secrets.ALLURE_SERVER_URL }}
   ALLURE_PROJECT_NAME: ${{ secrets.ALLURE_PROJECT_NAME }}
   ALLURE_API_KEY: ${{ secrets.ALLURE_API_KEY }}

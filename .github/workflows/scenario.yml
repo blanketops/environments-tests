@@ -125,6 +125,17 @@ jobs:
         go test ./tests/scenario/... -v -count=1 -timeout 45m -json \
           -args -ginkgo.label-filter="$SCENARIO" 2>&1 | tee -a reports/scenario-output.json
 
+    # Convert test output to JUnit XML for Allure
+    - name: Convert to JUnit XML
+      if: always()
+      run: |
+          # go-junit-report converts go test -json to JUnit XML
+          go install github.com/jstemmer/go-junit-report/v2@latest
+          cat reports/scenario-output.json \
+            | go-junit-report -parser gojson \
+            > reports/junit.xml
+          echo "JUnit report written to reports/junit.xml"
+
     - name: Post results to the test issues
       if: always() && steps.test-helper.outcome == 'success'
       continue-on-error: true
@@ -132,7 +143,7 @@ jobs:
         GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
         REF: "Scenario: ${{ github.event.inputs.scenario }} run #${{ github.run_number }}"
       run: |
-        test-helper report -go-json reports/scenario-output.json -ref "$REF"
+          test-helper report -go-json reports/scenario-output.json -ref "$REF"
 
     - name: Send scenario results to Allure
       if: always() && env.ALLURE_SERVER_URL != ''
@@ -143,11 +154,11 @@ jobs:
         ALLURE_API_KEY: ${{ secrets.ALLURE_API_KEY }}
         ALLURE_HOST: ${{ secrets.ALLURE_HOST }}
       run: |
-        cat reports/scenario-output.json | \
+        cat reports/junit.xml | \
         curl -s -X POST \
           -H "Authorization: Bearer ${{ secrets.ALLURE_API_KEY }}" \
           -H "Host: ${{ env.ALLURE_HOST }}" \
-          -F "files[]=@-;filename=results.json" \
+          -F "files[]=@-;filename=junit.xml" \
           "${{ env.ALLURE_SERVER_URL }}/allure-docker-service/send-results?project_id=${{ env.ALLURE_PROJECT_NAME }}&force_project_creation=true"
 
     - name: Upload scenario report
@@ -178,7 +189,7 @@ jobs:
 
 env:
   ENVIRONMENTS_INSTALL_REF: v0.2.6
-  TEST_HELPER_REF: e5ebf4cdf4a8ece7821f6142813f40ecbe11715d
+  TEST_HELPER_REF: de08714b3f5b6ea410ece2a0e639569a8ba3db1e
   ALLURE_SERVER_URL: ${{ secrets.ALLURE_SERVER_URL }}
   ALLURE_PROJECT_NAME: ${{ secrets.ALLURE_PROJECT_NAME }}
   ALLURE_API_KEY: ${{ secrets.ALLURE_API_KEY }}

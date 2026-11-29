@@ -13,9 +13,9 @@ the way the contract says it must?*
 
 | Repository                             | Role                                                      |
 | -------------------------------------- | --------------------------------------------------------- |
-| `blanketops-environments-contract`   | Proto definitions — the contract under test              |
-| `blanketops-environments-controller` | Reference implementation the fakes mirror                 |
-| `blanketops-environments-tests`      | **This repo**— fixtures, fakes, conformance suites |
+| `environments-contract`              | Proto definitions — the contract under test                 |
+| `environments-controller`            | Reference implementation the fakes mirror                   |
+| `environments-tests`                 | **This repo**— fixtures, fakes, conformance suites          |
 
 The pipeline chain the resources participate in:
 
