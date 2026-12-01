@@ -4,10 +4,10 @@ go 1.27.3
 
 require (
 	github.com/argoproj/argo-events v1.9.11
-	github.com/blanketops/environments v0.9.5
-	github.com/blanketops/environments-api v0.4.4
-	github.com/blanketops/environments-contract v0.6.9
-	github.com/blanketops/environments-controller v0.6.9
+	github.com/blanketops/environments v0.9.7
+	github.com/blanketops/environments-api v0.4.6
+	github.com/blanketops/environments-contract v0.7.2
+	github.com/blanketops/environments-controller v0.7.2
 	github.com/evanphx/json-patch/v5 v5.9.11
 	github.com/go-logr/logr v1.4.4
 	github.com/onsi/ginkgo/v2 v2.32.1
