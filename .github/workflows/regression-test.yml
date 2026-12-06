@@ -64,8 +64,8 @@ jobs:
         owner: blanketops
         repositories: environments-tests
 
-    - name: Open issues for new test files
-      if: steps.test-helper.outcome == 'success'
+    # Open issues for new test files
+      if: steps.test-helper.outcome == 'success' && github.repository == 'blanketops/environments-tests'
       continue-on-error: true
       env:
         GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}

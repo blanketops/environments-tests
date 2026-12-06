@@ -96,8 +96,10 @@ jobs:
             # organization Projects read and write, so new issues also go on the
             # project board. Runs without the secrets (forks, Dependabot) fall back
             # to this job's GITHUB_TOKEN, which can write issues but not the board.
+            # Only run on the main repository (not forks) to avoid creating issues
+            # on forks with read-only tokens.
             - name: Open issues for new benchmark test files
-              if: steps.test-helper.outcome == 'success'
+              if: steps.test-helper.outcome == 'success' && github.repository == 'blanketops/environments-tests'
               continue-on-error: true
               env:
                   GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
@@ -106,7 +108,7 @@ jobs:
               run: test-helper sync -source "$SOURCE" ${PROJECT:+-project "$PROJECT"} -layer benchmark
 
             - name: Open issues for new profile test files
-              if: steps.test-helper.outcome == 'success'
+              if: steps.test-helper.outcome == 'success' && github.repository == 'blanketops/environments-tests'
               continue-on-error: true
               env:
                   GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
