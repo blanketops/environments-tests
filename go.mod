@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/argoproj/argo-events v1.9.11
-	github.com/blanketops/environments v0.9.7
+	github.com/blanketops/environments v1.0.0
 	github.com/blanketops/environments-api v0.4.6
 	github.com/blanketops/environments-contract v0.7.2
 	github.com/blanketops/environments-controller v0.7.0
