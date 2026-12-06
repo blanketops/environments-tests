@@ -109,6 +109,10 @@ jobs:
         kubectl apply -f "$SENSOR_CRD"
         kubectl patch crd buildruns.shipwright.io --type merge -p '{"spec":{"conversion":{"strategy":"None","webhook":null}}}'
 
+    - name: Create scenario namespace
+      run: |
+        kubectl create namespace blanketops-environments --dry-run=client -o yaml | kubectl apply -f -
+
     - name: Run scenario tests
       run: |
         SCENARIO="${{ github.event.inputs.scenario }}"

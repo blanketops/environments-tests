@@ -145,6 +145,10 @@ jobs:
           # up the full Shipwright operator just for CRD registration.
           kubectl patch crd buildruns.shipwright.io --type merge -p '{"spec":{"conversion":{"strategy":"None","webhook":null}}}'
 
+      - name: Create scenario namespace
+        run: |
+          kubectl create namespace blanketops-environments --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Resolve test path
         id: resolve
         run: |
