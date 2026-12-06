@@ -26,6 +26,15 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
+const (
+	// buildStrategyKanikoBuild is the kaniko build strategy identifier
+	buildStrategyKanikoBuild = "kaniko"
+	// secretStoreKeyBuild is the key for secret store configuration
+	secretStoreKeyBuild = "secretStore"
+	// strategyKeyBuild is the key for build strategy configuration
+	strategyKeyBuild = "strategy"
+)
+
 // BenchmarkBuildCRDCreation benchmarks the creation of Build CRs.
 func BenchmarkBuildCRDCreation(b *testing.B) {
 	_ = scheme.AddToScheme(scheme.Scheme)
@@ -40,7 +49,7 @@ func BenchmarkBuildCRDCreation(b *testing.B) {
 
 // BenchmarkBuildStrategySelection benchmarks build strategy resolution.
 func BenchmarkBuildStrategySelection(b *testing.B) {
-	strategies := []string{"kaniko", "buildpacks", "buildah"}
+	strategies := []string{buildStrategyKanikoBuild, "buildpacks", "buildah"}
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -51,10 +60,10 @@ func BenchmarkBuildStrategySelection(b *testing.B) {
 // BenchmarkBuildRegistrySecretGeneration benchmarks registry credential secret generation.
 func BenchmarkBuildRegistrySecretGeneration(b *testing.B) {
 	spec := map[string]string{
-		"secretStore":  "vault-store",
-		"refreshRate":  "1h",
-		"targetName":   "build-registry",
-		"remoteRefKey": "blanketops/environments/registry/config",
+		secretStoreKeyBuild: "vault-store",
+		"refreshRate":       "1h",
+		"targetName":        "build-registry",
+		"remoteRefKey":      "blanketops/environments/registry/config",
 	}
 
 	b.ResetTimer()
@@ -89,7 +98,7 @@ step 3: pushing image... done`)
 // BenchmarkBuildJSONMarshaling benchmarks JSON marshaling of build specs.
 func BenchmarkBuildJSONMarshaling(b *testing.B) {
 	spec := map[string]any{
-		"strategy": "kaniko",
+		strategyKeyBuild: buildStrategyKanikoBuild,
 		"source": map[string]string{
 			"git":      "github.com/org/repo",
 			"revision": "main",

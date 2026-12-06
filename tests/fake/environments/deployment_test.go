@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -29,6 +30,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
@@ -130,11 +132,19 @@ var _ = Describe("Deployment Controller", func() {
 
 		BeforeEach(func() {
 			deployment := &environmentsv1alpha1.Deployment{}
-			if err := k8sClient.Get(ctx, key, deployment); errors.IsNotFound(err) {
+			err := k8sClient.Get(ctx, key, deployment)
+			if errors.IsNotFound(err) || !deployment.DeletionTimestamp.IsZero() {
+				if !deployment.DeletionTimestamp.IsZero() {
+					Expect(k8sClient.Delete(ctx, deployment)).To(Succeed())
+					Eventually(func() bool {
+						err := k8sClient.Get(ctx, key, &environmentsv1alpha1.Deployment{})
+						return errors.IsNotFound(err)
+					}, 10*time.Second, 500*time.Millisecond).Should(BeTrue())
+				}
+				d := deploymentFromData(testdata.NewDeploymentData(name, testNamespace, "for-kaniko-app"))
+				controllerutil.AddFinalizer(d, "environments.blanketops.dev/deployment-finalizer")
 				Expect(
-					k8sClient.Create(ctx, deploymentFromData(
-						testdata.NewDeploymentData(name, testNamespace, "for-kaniko-app"),
-					)),
+					k8sClient.Create(ctx, d),
 				).To(Succeed())
 			}
 		})

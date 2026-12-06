@@ -31,6 +31,7 @@ import (
 	. "github.com/onsi/gomega"
 	shipwrightv1alpha1 "github.com/shipwright-io/build/pkg/apis/build/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
@@ -116,7 +117,18 @@ var _ = Describe("Build Observer", func() {
 
 		BeforeEach(func() {
 			build = buildToAPI(buildtestdata.NewBuildData(buildName, testNamespace, appName))
-			Expect(k8sClient.Create(ctx, build)).To(Succeed())
+			existing := &environmentsv1alpha1.Build{}
+			err := k8sClient.Get(ctx, client.ObjectKeyFromObject(build), existing)
+			if errors.IsNotFound(err) || !existing.DeletionTimestamp.IsZero() {
+				if !existing.DeletionTimestamp.IsZero() {
+					Expect(k8sClient.Delete(ctx, existing)).To(Succeed())
+					Eventually(func() bool {
+						err := k8sClient.Get(ctx, client.ObjectKeyFromObject(build), &environmentsv1alpha1.Build{})
+						return errors.IsNotFound(err)
+					}, 10*time.Second, 500*time.Millisecond).Should(BeTrue())
+				}
+				Expect(k8sClient.Create(ctx, build)).To(Succeed())
+			}
 		})
 
 		AfterEach(func() {

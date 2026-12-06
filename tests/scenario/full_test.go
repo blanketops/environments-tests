@@ -76,7 +76,10 @@ var _ = Describe("full delivery chain", Label("full"), Ordered, func() {
 
 		By("the labelled ServiceUnit is cascaded away")
 		Eventually(func() bool {
-			err := k8sClient.Get(ctx, client.ObjectKey{Name: suName, Namespace: testNamespace}, &environmentsv1alpha1.ServiceUnit{})
+			err := k8sClient.Get(ctx, client.ObjectKey{
+				Name:      suName,
+				Namespace: testNamespace,
+			}, &environmentsv1alpha1.ServiceUnit{})
 			return err != nil
 		}, reconcileTimeout, pollInterval).Should(BeTrue(), "ServiceUnit should be cascade-deleted")
 	})

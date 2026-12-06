@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -29,6 +30,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	environmentsv1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
@@ -138,11 +140,19 @@ var _ = Describe("Package Controller", func() {
 
 		BeforeEach(func() {
 			pkg := &environmentsv1.Package{}
-			if err := k8sClient.Get(ctx, key, pkg); errors.IsNotFound(err) {
+			err := k8sClient.Get(ctx, key, pkg)
+			if errors.IsNotFound(err) || !pkg.DeletionTimestamp.IsZero() {
+				if !pkg.DeletionTimestamp.IsZero() {
+					Expect(k8sClient.Delete(ctx, pkg)).To(Succeed())
+					Eventually(func() bool {
+						err := k8sClient.Get(ctx, key, &environmentsv1.Package{})
+						return errors.IsNotFound(err)
+					}, 10*time.Second, 500*time.Millisecond).Should(BeTrue())
+				}
+				p := packageFromData(testdata.NewPackageData(name, testNamespace, "for-kaniko-app"))
+				controllerutil.AddFinalizer(p, "environments.blanketops.dev/package-finalizer")
 				Expect(
-					k8sClient.Create(ctx, packageFromData(
-						testdata.NewPackageData(name, testNamespace, "for-kaniko-app"),
-					)),
+					k8sClient.Create(ctx, p),
 				).To(Succeed())
 			}
 		})

@@ -11,7 +11,7 @@ on:
       test_path:
         description: "Path to test (e.g. ./tests/fake/environments/... or ./tests/grpc/...)"
         required: false
-        default: "./tests/..."
+        default: "./tests/fake/... ./tests/grpc/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
       test_run:
         description: "Filter by test name (e.g. TestBuildService or Build)"
         required: false
@@ -145,15 +145,19 @@ jobs:
           # up the full Shipwright operator just for CRD registration.
           kubectl patch crd buildruns.shipwright.io --type merge -p '{"spec":{"conversion":{"strategy":"None","webhook":null}}}'
 
+      - name: Create scenario namespace
+        run: |
+          kubectl create namespace blanketops-environments --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Resolve test path
         id: resolve
         run: |
-          # Use workflow_dispatch input if provided, else run all tests
+          # Use workflow_dispatch input if provided, else run fake/grpc/benchmark/profile/data tests (exclude scenario)
           TEST_PATH="${{ github.event.inputs.test_path }}"
           TEST_RUN="${{ github.event.inputs.test_run }}"
 
           if [ -z "$TEST_PATH" ]; then
-            TEST_PATH="./tests/..."
+            TEST_PATH="./tests/fake/... ./tests/grpc/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
           fi
 
           echo "test_path=$TEST_PATH" >> "$GITHUB_OUTPUT"

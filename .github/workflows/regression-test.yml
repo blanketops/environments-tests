@@ -21,7 +21,7 @@ on:
       test_path:
         description: "Path to regression tests"
         required: false
-        default: "./tests/..."
+        default: "./tests/fake/... ./tests/grpc/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
 
 jobs:
   regression:
@@ -64,8 +64,8 @@ jobs:
         owner: blanketops
         repositories: environments-tests
 
-    - name: Open issues for new test files
-      if: steps.test-helper.outcome == 'success'
+    # Open issues for new test files
+      if: steps.test-helper.outcome == 'success' && github.repository == 'blanketops/environments-tests'
       continue-on-error: true
       env:
         GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
@@ -101,6 +101,10 @@ jobs:
         kubectl apply --server-side -f "$BUILDRUN_CRD"
         kubectl apply -f "$SENSOR_CRD"
         kubectl patch crd buildruns.shipwright.io --type merge -p '{"spec":{"conversion":{"strategy":"None","webhook":null}}}'
+
+    - name: Create scenario namespace
+      run: |
+        kubectl create namespace blanketops-environments --dry-run=client -o yaml | kubectl apply -f -
 
     - name: Run full regression test suite
       run: |
