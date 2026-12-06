@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
 	envctrl "github.com/blanketops/environments-controller/pkg/controller/environments"
@@ -35,6 +36,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	testdata "github.com/blanketops/environments-tests/tests/data/environments"
@@ -146,9 +148,19 @@ var _ = Describe("Build Controller", func() {
 
 		BeforeEach(func() {
 			build := &environmentsv1alpha1.Build{}
-			if err := k8sClient.Get(ctx, key, build); errors.IsNotFound(err) {
+			err := k8sClient.Get(ctx, key, build)
+			if errors.IsNotFound(err) || !build.DeletionTimestamp.IsZero() {
+				if !build.DeletionTimestamp.IsZero() {
+					Expect(k8sClient.Delete(ctx, build)).To(Succeed())
+					Eventually(func() bool {
+						err := k8sClient.Get(ctx, key, &environmentsv1alpha1.Build{})
+						return errors.IsNotFound(err)
+					}, 10*time.Second, 500*time.Millisecond).Should(BeTrue())
+				}
+				b := validBuild(name, testNamespace, "kaniko")
+				controllerutil.AddFinalizer(b, "environments.blanketops.dev/build-finalizer")
 				Expect(
-					k8sClient.Create(ctx, validBuild(name, testNamespace, "kaniko")),
+					k8sClient.Create(ctx, b),
 				).To(Succeed())
 			}
 		})

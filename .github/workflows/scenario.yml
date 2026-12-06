@@ -113,6 +113,18 @@ jobs:
       run: |
         kubectl create namespace blanketops-environments --dry-run=client -o yaml | kubectl apply -f -
 
+
+    - name: Start controller-manager
+      run: |
+        cd /home/blanketops/BlanketOps/sources/environments-controller
+        go build -o /tmp/controller-manager ./cmd/main.go
+        /tmp/controller-manager --kubeconfig=${KUBECONFIG} --leader-elect=false --health-probe-bind-address=127.0.0.1:8081 --metrics-bind-address=127.0.0.1:8082 > /tmp/controller-manager.log 2>&1 &
+        CONTROLLER_PID=$!
+        echo "CONTROLLER_PID=$CONTROLLER_PID" >> $GITHUB_ENV
+        # Wait for controller to be ready
+        sleep 5
+        echo "Controller-manager started with PID $CONTROLLER_PID"
+        
     - name: Run scenario tests
       run: |
         SCENARIO="${{ github.event.inputs.scenario }}"

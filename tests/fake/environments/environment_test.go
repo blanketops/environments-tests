@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -30,6 +31,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/tools/events"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	environmentsv1alpha1 "github.com/blanketops/environments-api/api/environments/v1alpha1"
@@ -146,9 +148,19 @@ var _ = Describe("Environment Controller", func() {
 
 		BeforeEach(func() {
 			Environment := &environmentsv1alpha1.Environment{}
-			if err := k8sClient.Get(ctx, key, Environment); errors.IsNotFound(err) {
+			err := k8sClient.Get(ctx, key, Environment)
+			if errors.IsNotFound(err) || !Environment.DeletionTimestamp.IsZero() {
+				if !Environment.DeletionTimestamp.IsZero() {
+					Expect(k8sClient.Delete(ctx, Environment)).To(Succeed())
+					Eventually(func() bool {
+						err := k8sClient.Get(ctx, key, &environmentsv1alpha1.Environment{})
+						return errors.IsNotFound(err)
+					}, 10*time.Second, 500*time.Millisecond).Should(BeTrue())
+				}
+				env := validEnvironment(name, "development")
+				controllerutil.AddFinalizer(env, "environments.blanketops.dev/environment-finalizer")
 				Expect(
-					k8sClient.Create(ctx, validEnvironment(name, "development")),
+					k8sClient.Create(ctx, env),
 				).To(Succeed())
 			}
 		})
@@ -223,6 +235,7 @@ var _ = Describe("Environment Controller", func() {
 				}
 
 				environment := validEnvironment(tc.name, tc.environmentType)
+				controllerutil.AddFinalizer(environment, "environments.blanketops.dev/environment-finalizer")
 				Expect(k8sClient.Create(ctx, environment)).To(Succeed())
 				DeferCleanup(func() {
 					_ = k8sClient.Delete(ctx, environment)

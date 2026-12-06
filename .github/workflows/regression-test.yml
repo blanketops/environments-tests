@@ -21,7 +21,7 @@ on:
       test_path:
         description: "Path to regression tests"
         required: false
-        default: "./tests/..."
+        default: "./tests/fake/... ./tests/grpc/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
 
 jobs:
   regression:
