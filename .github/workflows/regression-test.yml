@@ -64,14 +64,14 @@ jobs:
         owner: blanketops
         repositories: environments-tests
 
-    # Open issues for new test files
-      if: steps.test-helper.outcome == 'success' && github.repository == 'blanketops/environments-tests'
-      continue-on-error: true
-      env:
-        GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
-        PROJECT: ${{ steps.bot-token.outputs.token && 'blanketops/1' || '' }}
-        SOURCE: ${{ github.event.workflow_dispatch.html_url || format('{0}/actions/runs/{1}', github.repository_url, github.run_id) }}
-      run: test-helper sync -source "$SOURCE" ${PROJECT:+-project "$PROJECT"}
+    # # Open issues for new test files
+    #   if: steps.test-helper.outcome == 'success' && github.repository == 'blanketops/environments-tests'
+    #   continue-on-error: true
+    #   env:
+    #     GH_TOKEN: ${{ steps.bot-token.outputs.token || secrets.GITHUB_TOKEN }}
+    #     PROJECT: ${{ steps.bot-token.outputs.token && 'blanketops/1' || '' }}
+    #     SOURCE: ${{ github.event.workflow_dispatch.html_url || format('{0}/actions/runs/{1}', github.repository_url, github.run_id) }}
+    #   run: test-helper sync -source "$SOURCE" ${PROJECT:+-project "$PROJECT"}
 
     - name: Start Kubernetes API (envtest)
       run: |
