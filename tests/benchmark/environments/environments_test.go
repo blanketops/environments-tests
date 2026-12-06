@@ -27,7 +27,10 @@ import (
 )
 
 const (
-	contractRawJSON = `{"secretStore":{"provider":"vault"},"build":{"strategy":"kaniko"}}`
+	// secretStoreKey is the key for secret store configuration
+	secretStoreKey = "secretStore"
+	// buildStrategyKaniko is the kaniko build strategy identifier
+	buildStrategyKaniko = "kaniko"
 )
 
 // BenchmarkEnvironmentCRDCreation benchmarks the creation of Environment CRs.
@@ -56,7 +59,7 @@ func BenchmarkEnvironmentResolution(b *testing.B) {
 // BenchmarkExternalSecretGeneration benchmarks ExternalSecret manifest generation.
 func BenchmarkExternalSecretGeneration(b *testing.B) {
 	spec := map[string]string{
-		"secretStore":  "vault-store",
+		secretStoreKey: "vault-store",
 		"refreshRate":  "1h",
 		"targetName":   "git-ssh",
 		"remoteRefKey": "blanketops/environments/git/ssh-privatekey",
@@ -99,10 +102,10 @@ func BenchmarkClusterSecretStoreValidation(b *testing.B) {
 // BenchmarkJSONMarshaling benchmarks JSON marshaling/unmarshaling of contract specs.
 func BenchmarkJSONMarshaling(b *testing.B) {
 	spec := map[string]any{
-		"secretStore": map[string]string{"provider": "vault"},
-		"build":       map[string]string{"strategy": "kaniko"},
-		"deployment":  map[string]string{"replicas": "3"},
-		"git":         map[string]string{"repository": "github.com/org/repo"},
+		secretStoreKey: map[string]string{"provider": "vault"},
+		"build":        map[string]string{"strategy": buildStrategyKaniko},
+		"deployment":   map[string]string{"replicas": "3"},
+		"git":          map[string]string{"repository": "github.com/org/repo"},
 	}
 
 	b.ResetTimer()
@@ -112,3 +115,8 @@ func BenchmarkJSONMarshaling(b *testing.B) {
 		_ = json.Unmarshal(data, &out)
 	}
 }
+
+const (
+	// contractRawJSON is the raw JSON contract used for benchmarks.
+	contractRawJSON = `{"secretStore":{"provider":"vault"},"build":{"strategy":"kaniko"}}`
+)
