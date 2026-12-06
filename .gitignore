@@ -1,3 +1,5 @@
 cover.out
 bin/
 ginkgo-report.json
+.vendor/
+vendor/
