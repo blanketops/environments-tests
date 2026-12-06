@@ -41,6 +41,24 @@ lint-fix: golangci-lint ## Run golangci-lint linter and perform fixes
 lint-config: golangci-lint ## Verify golangci-lint linter configuration
 	"$(GOLANGCI_LINT)" config verify
 
+##@ Tests
+
+.PHONY: test-env-fake
+test-env-fake: ## Run fake/environments tests (local CI runner for fake domain tests)
+	./run-env-fake-tests.sh
+
+.PHONY: test-ci
+test-ci: ## Run full CI test suite (fake + grpc + benchmark + profile + data)
+	./run-ci-tests.sh
+
+.PHONY: test-ci-fake
+test-ci-fake: ## Run fake tests only (fake/environments, events, networks, sources)
+	./run-ci-tests.sh "./tests/fake/..."
+
+.PHONY: test-ci-grpc
+test-ci-grpc: ## Run grpc tests only
+	./run-ci-tests.sh "./tests/grpc/..."
+
 ##@ Dependencies
 
 ## Location to install dependencies to
