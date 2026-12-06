@@ -25,19 +25,14 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/config"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 
 	networksv1alpha1 "github.com/blanketops/environments-api/api/networks/v1alpha1"
-	"github.com/blanketops/environments/core/engine"
-	"github.com/blanketops/environments/core/registry"
-	"github.com/go-logr/logr"
 )
 
 // These tests use Ginkgo (BDD-style Go testing framework). Refer to
@@ -48,56 +43,7 @@ var (
 	cancel    context.CancelFunc
 	cfg       *rest.Config
 	k8sClient client.Client
-	testEnv   *testEnvironment
 )
-
-type testEnvironment struct {
-	mgr      ctrl.Manager
-	registry *registry.Registry
-	eng      *engine.Engine
-	scheme   *runtime.Scheme
-}
-
-func newTestEnvironment() (*testEnvironment, error) {
-	// Use a local manager with the test scheme
-	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
-		Scheme: scheme.Scheme,
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	// Create registry and engine for fake domains
-	reg := registry.NewRegistry()
-	eng := engine.NewEngine(reg, logr.Discard())
-
-	// Register fake domains
-	reg.RegisterDomain(networksv1alpha1.GroupVersion.WithKind("Domain"), &FakeDomainDomain{})
-	reg.RegisterDomain(networksv1alpha1.GroupVersion.WithKind("Route"), &FakeRouteDomain{})
-
-	return &testEnvironment{
-		mgr:      mgr,
-		registry: reg,
-		eng:      eng,
-		scheme:   mgr.GetScheme(),
-	}, nil
-}
-
-func (e *testEnvironment) Start(ctx context.Context) error {
-	return e.mgr.Start(ctx)
-}
-
-func (e *testEnvironment) GetClient() client.Client {
-	return e.mgr.GetClient()
-}
-
-func (e *testEnvironment) GetEngine() *engine.Engine {
-	return e.eng
-}
-
-func (e *testEnvironment) GetRegistry() *registry.Registry {
-	return e.registry
-}
 
 func TestControllers(t *testing.T) {
 	RegisterFailHandler(Fail)
@@ -105,9 +51,9 @@ func TestControllers(t *testing.T) {
 	RunSpecs(t, "Controller Suite")
 }
 
-// This suite runs against envtest with fake domains registered.
-// It does not use the real controller-manager — fake domains are registered
-// directly with the engine to test controller logic in isolation.
+// This suite runs against envtest (CRDs installed via environments-install).
+// It does not use a real controller-manager — each test creates its own
+// reconciler with a fake domain to test controller logic in isolation.
 var _ = BeforeSuite(func() {
 	logf.SetLogger(zap.New(zap.WriteTo(GinkgoWriter), zap.UseDevMode(true)))
 
@@ -117,9 +63,7 @@ var _ = BeforeSuite(func() {
 	err = networksv1alpha1.AddToScheme(scheme.Scheme)
 	Expect(err).NotTo(HaveOccurred())
 
-	// +kubebuilder:scaffold:scheme
-
-	By("setting up test environment with fake domains")
+	By("connecting to envtest cluster")
 	cfg, err = config.GetConfig()
 	Expect(err).NotTo(HaveOccurred())
 	Expect(cfg).NotTo(BeNil())
@@ -127,17 +71,6 @@ var _ = BeforeSuite(func() {
 	k8sClient, err = client.New(cfg, client.Options{Scheme: scheme.Scheme})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(k8sClient).NotTo(BeNil())
-
-	testEnv, err = newTestEnvironment()
-	Expect(err).NotTo(HaveOccurred())
-
-	// Start the manager in background
-	go func() {
-		_ = testEnv.Start(ctx)
-	}()
-
-	// Wait for cache sync
-	Expect(testEnv.mgr.GetCache().WaitForCacheSync(ctx)).To(BeTrue())
 
 	// Domain/Route CRs live in the "dev" tenant namespace by convention —
 	// this is fixture setup for these tests, not standing up the environment.
