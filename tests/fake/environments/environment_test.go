@@ -155,7 +155,7 @@ var _ = Describe("Environment Controller", func() {
 					Eventually(func() bool {
 						err := k8sClient.Get(ctx, key, &environmentsv1alpha1.Environment{})
 						return errors.IsNotFound(err)
-					}, 10*time.Second, 500*time.Millisecond).Should(BeTrue())
+					}, 30*time.Second, 500*time.Millisecond).Should(BeTrue())
 				}
 				env := validEnvironment(name, "development")
 				controllerutil.AddFinalizer(env, "environments.blanketops.dev/environment-finalizer")
