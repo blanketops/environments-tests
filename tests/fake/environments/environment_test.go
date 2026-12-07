@@ -167,9 +167,10 @@ var _ = Describe("Environment Controller", func() {
 			env := validEnvironment(name, "development")
 			controllerutil.AddFinalizer(env, "environments.blanketops.dev/environment-finalizer")
 			// Retry create in case delete hasn't completed (409 Conflict)
+			// CI envtest is very slow - allow up to 60s for deletion to complete
 			Eventually(func() error {
 				return k8sClient.Create(ctx, env)
-			}, 10*time.Second, 500*time.Millisecond).Should(Succeed())
+			}, 60*time.Second, 1*time.Second).Should(Succeed())
 		})
 
 		AfterEach(func() {
