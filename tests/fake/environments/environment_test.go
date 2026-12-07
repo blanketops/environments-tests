@@ -24,7 +24,6 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -139,44 +138,28 @@ var _ = Describe("Environment Controller", func() {
 	// BASIC BEHAVIOUR
 
 	Context("Basic reconciliation behaviour", func() {
-		const name = "test-environment-basic"
-
-		key := types.NamespacedName{
-			Name:      name,
-			Namespace: defaultNamespace,
-		}
+		var (
+			name string
+			key  types.NamespacedName
+		)
 
 		BeforeEach(func() {
-			Environment := &environmentsv1alpha1.Environment{}
-			err := k8sClient.Get(ctx, key, Environment)
-			if errors.IsNotFound(err) {
-				// Resource doesn't exist, create it
-				env := validEnvironment(name, "development")
-				controllerutil.AddFinalizer(env, "environments.blanketops.dev/environment-finalizer")
-				Expect(
-					k8sClient.Create(ctx, env),
-				).To(Succeed())
-				return
+			// Generate unique name per test run to avoid CI deletion conflicts
+			name = fmt.Sprintf("test-environment-basic-%d", time.Now().UnixNano())
+			key = types.NamespacedName{
+				Name:      name,
+				Namespace: defaultNamespace,
 			}
-			Expect(err).NotTo(HaveOccurred())
-
-			// Resource exists - delete it without waiting, then create new
-			// In CI, waiting for deletion can take >60s; AfterEach will clean up
-			_ = k8sClient.Delete(ctx, Environment)
 
 			env := validEnvironment(name, "development")
 			controllerutil.AddFinalizer(env, "environments.blanketops.dev/environment-finalizer")
-			// Retry create in case delete hasn't completed (409 Conflict)
-			// CI envtest is very slow - allow up to 60s for deletion to complete
-			Eventually(func() error {
-				return k8sClient.Create(ctx, env)
-			}, 60*time.Second, 1*time.Second).Should(Succeed())
+			Expect(k8sClient.Create(ctx, env)).To(Succeed())
 		})
 
 		AfterEach(func() {
-			Environment := &environmentsv1alpha1.Environment{}
-			if err := k8sClient.Get(ctx, key, Environment); err == nil {
-				_ = k8sClient.Delete(ctx, Environment)
+			env := &environmentsv1alpha1.Environment{}
+			if err := k8sClient.Get(ctx, key, env); err == nil {
+				_ = k8sClient.Delete(ctx, env)
 			}
 		})
 
