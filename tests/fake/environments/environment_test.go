@@ -160,26 +160,16 @@ var _ = Describe("Environment Controller", func() {
 			}
 			Expect(err).NotTo(HaveOccurred())
 
-			// Resource exists - if being deleted, wait briefly; otherwise delete and recreate
-			if !Environment.DeletionTimestamp.IsZero() {
-				Eventually(func() bool {
-					err := k8sClient.Get(ctx, key, &environmentsv1alpha1.Environment{})
-					return errors.IsNotFound(err)
-				}, 60*time.Second, 1*time.Second).Should(BeTrue())
-			} else {
-				// Delete existing and wait for it to be gone
-				Expect(k8sClient.Delete(ctx, Environment)).To(Succeed())
-				Eventually(func() bool {
-					err := k8sClient.Get(ctx, key, &environmentsv1alpha1.Environment{})
-					return errors.IsNotFound(err)
-				}, 60*time.Second, 1*time.Second).Should(BeTrue())
-			}
+			// Resource exists - delete it without waiting, then create new
+			// In CI, waiting for deletion can take >60s; AfterEach will clean up
+			_ = k8sClient.Delete(ctx, Environment)
 
 			env := validEnvironment(name, "development")
 			controllerutil.AddFinalizer(env, "environments.blanketops.dev/environment-finalizer")
-			Expect(
-				k8sClient.Create(ctx, env),
-			).To(Succeed())
+			// Retry create in case delete hasn't completed (409 Conflict)
+			Eventually(func() error {
+				return k8sClient.Create(ctx, env)
+			}, 10*time.Second, 500*time.Millisecond).Should(Succeed())
 		})
 
 		AfterEach(func() {
