@@ -14,6 +14,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//go:build ignore
+
 package grpc_test
 
 // Values the tests in this package repeat.

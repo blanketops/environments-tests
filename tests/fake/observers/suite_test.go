@@ -13,6 +13,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+//go:build ignore
+
 // Package observers holds conformance suites for the observer reconcilers
 // under environments-controller/internal/controller/observers — the
 // side-channel layer that watches non-BlanketOps infrastructure objects

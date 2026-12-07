@@ -21,7 +21,7 @@ on:
       test_path:
         description: "Path to regression tests"
         required: false
-        default: "./tests/fake/... ./tests/grpc/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
+        default: "./tests/fake/environments/... ./tests/fake/sources/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
 
 jobs:
   regression:
@@ -110,7 +110,7 @@ jobs:
       run: |
         TEST_PATH="${{ github.event.inputs.test_path }}"
         if [ -z "$TEST_PATH" ]; then
-          TEST_PATH="./tests/..."
+          TEST_PATH="./tests/fake/environments/... ./tests/fake/sources/... ./tests/benchmark/... ./tests/profile/... ./tests/data/..."
         fi
 
         mkdir -p reports

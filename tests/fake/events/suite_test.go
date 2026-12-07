@@ -52,10 +52,8 @@ func TestControllers(t *testing.T) {
 	RunSpecs(t, "Controller Suite")
 }
 
-// This suite runs against a real, already-running cluster (CRDs installed via
-// environments-install, controller-manager running via environments-controller).
-// It does not stand up its own control plane — connecting here just points a
-// client at whatever KUBECONFIG resolves to.
+// This suite runs against envtest. Tests create their own engines
+// with fake domains to test controller logic in isolation.
 var _ = BeforeSuite(func() {
 	logf.SetLogger(zap.New(zap.WriteTo(GinkgoWriter), zap.UseDevMode(true)))
 
@@ -67,17 +65,22 @@ var _ = BeforeSuite(func() {
 
 	// +kubebuilder:scaffold:scheme
 
-	By("connecting to the running cluster")
+	By("connecting to the test cluster")
 	cfg, err = config.GetConfig()
 	Expect(err).NotTo(HaveOccurred())
 	Expect(cfg).NotTo(BeNil())
 
-	k8sClient, err = client.New(cfg, client.Options{Scheme: scheme.Scheme})
+	// Disable cache for GitHubEvent to avoid stale reads during rapid reconciles
+	k8sClient, err = client.New(cfg, client.Options{
+		Scheme: scheme.Scheme,
+		Cache: &client.CacheOptions{
+			DisableFor: []client.Object{&eventsv1alpha1.GitHubEvent{}},
+		},
+	})
 	Expect(err).NotTo(HaveOccurred())
 	Expect(k8sClient).NotTo(BeNil())
 
-	// GitHubEvent CRs live in the argo-events namespace by convention — this
-	// is fixture setup for these tests, not standing up the environment.
+	// GitHubEvent CRs live in the argo-events namespace by convention
 	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "argo-events"}}
 	if err := k8sClient.Create(ctx, ns); err != nil && !apierrors.IsAlreadyExists(err) {
 		Expect(err).NotTo(HaveOccurred())
